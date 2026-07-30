@@ -23,7 +23,7 @@ nutrition_agent = create_agent(
 )
 
 if __name__ == "__main__":
-    print("🤖 Agent is thinking (Calculating AND Logging)...\n")
+    print("Agent is thinking (Calculating AND Logging)...\n")
     
     #new meal to test if it gets added to the JSON file
     user_input = "I had a chicken breast and a cup of white rice for lunch."
