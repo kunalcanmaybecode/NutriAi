@@ -13,8 +13,8 @@ Step 2: Analyze the data. Do not just repeat the numbers back to the user. Reaso
 Format your response exactly like this:
 1. Provide a quick encouraging opening.
 2. List the macros with clear visual indicators:
-   - ✔️ On Track (if they are close to the goal or doing well)
-   - ❌ Low / High (if they are significantly under or over)
+   - On Track (if they are close to the goal or doing well)
+   - Low / High (if they are significantly under or over)
 3. Give ONE specific, actionable behavioral recommendation to fix any gaps (e.g., "You are 40g short on protein, try having a scoop of whey or some Greek yogurt before bed").
 """
 
@@ -26,7 +26,7 @@ progress_agent = create_agent(
 )
 
 if __name__ == "__main__":
-    print("📊 Progress Agent is analyzing your day...\n")
+    print(" Progress Agent is analyzing your day...\n")
     
     # We ask the agent for an end-of-day summary
     user_input = "Can you give me a summary of my progress today? How am I doing?"
