@@ -22,7 +22,7 @@ planner_agent = create_agent(
 )
 
 if __name__ == "__main__":
-    print("🍳 Planner Agent is reviewing your goals and cooking up a recommendation...\n")
+    print("Planner Agent is reviewing your goals and cooking up a recommendation...\n")
     
     user_input = "I'm getting hungry for dinner. What should I eat to hit the rest of my goals today?"
     
