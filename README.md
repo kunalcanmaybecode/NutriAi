@@ -1,4 +1,4 @@
-# 🍏 NutriAI — Multi-Agent Nutrition Coach
+#  NutriAI — Multi-Agent Nutrition Coach
 
 NutriAI is a nutrition-tracking assistant that routes each message to one of three specialist AI agents — a meal logger, a meal planner, and a progress coach — using LangGraph for orchestration and Groq for LLM inference. The dashboard is a Streamlit app.
 
