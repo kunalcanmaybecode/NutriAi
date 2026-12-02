@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+streamlit
+requests
+sqlalchemy
+psycopg[binary]
+langchain
+langgraph
+langchain-core
+langchain-groq
+pydantic
