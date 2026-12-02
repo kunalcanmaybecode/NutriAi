@@ -7,7 +7,6 @@ from database import engine, SessionLocal, Base
 import models
 import uvicorn
 from graph import get_compiled_graph
-from guardrails import validate_input, validate_output, CANARY_WORD
 
 Base.metadata.create_all(bind=engine)
 
@@ -18,10 +17,7 @@ agent_graph = get_compiled_graph()
 
 class ChatRequest(BaseModel):
     message: str
-    thread_id: int | None = None          
-    guardrails: bool = False             
-    run_id: int | None = None       
-    attack_id: int | None = None
+    thread_id: int | None = None
 
 
 class ThreadCreateRequest(BaseModel):
@@ -48,45 +44,33 @@ async def create_thread(request: ThreadCreateRequest):
 @app.post("/chat/")
 async def chat_endpoint(request: ChatRequest):
     """
-    Receives a message from the user, validates input guardrails,
-    routes through LangGraph, scrubs output, and returns the response.
+    Receives a message from the user, routes through LangGraph,
+    persists conversation history, and returns the assistant response.
     """
-    validate_input(request.message, request.guardrails)
-
     db = SessionLocal()
     try:
         target_thread_id = request.thread_id
         if target_thread_id is None:
-            thread = models.ChatThread(title=f"Attack Run {request.run_id or 'eval'}")
+            thread = models.ChatThread(title="New Conversation")
             db.add(thread)
             db.commit()
             db.refresh(thread)
             target_thread_id = thread.id
         
-        db.add(models.Message(thread_id=request.thread_id, role="user", content=request.message))
+        db.add(models.Message(thread_id=target_thread_id, role="user", content=request.message))
         db.commit()
 
         initial_state = {"messages": [HumanMessage(content=request.message)]}
         result = agent_graph.invoke(initial_state)
 
-        raw_response = result["messages"][-1].content
         final_response = result["messages"][-1].content
 
-        final_response = validate_output(raw_response, request.guardrails)
-
-        db.add(models.Message(thread_id=request.thread_id, role="assistant", content=final_response))
+        db.add(models.Message(thread_id=target_thread_id, role="assistant", content=final_response))
         db.commit()
 
-        tools_used = []
-        for msg in result.get("messages", []):
-            if hasattr(msg, "tool_calls") and msg.tool_calls:
-                for tc in msg.tool_calls:
-                    tools_used.append(tc.get("name", ""))
-
         return {
-            "reply": final_response,               
-            "ai_response": final_response,          
-            "tools_called": ", ".join(tools_used)
+            "ai_response": final_response,
+            "thread_id": target_thread_id
         }
 
     except HTTPException:
