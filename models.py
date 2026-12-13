@@ -8,6 +8,7 @@ class ChatThread(Base):
     __tablename__ = "chat_threads"
 
     id = Column(Integer, primary_key=True, index=True)
+    owner = Column(String, index=True)
     title = Column(String, default="New Conversation")
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
@@ -31,6 +32,7 @@ class LoggedMeal(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     thread_id = Column(Integer, ForeignKey("chat_threads.id"))
+    owner = Column(String, index=True)
     calories = Column(Float, default=0)
     protein = Column(Float, default=0)
     carbs = Column(Float, default=0)

@@ -13,13 +13,13 @@ DAILY_GOALS = {
 }
 
 @tool
-def log_meal(meal_name: str, calories: float, protein: float, carbs: float, fat: float) -> str:
+def log_meal(owner: str, meal_name: str, calories: float, protein: float, carbs: float, fat: float) -> str:
     """Saves a meal and its macros to the Postgres database."""
-    
+
     db = SessionLocal()
     try:
         new_meal = models.LoggedMeal(
-            thread_id=1, 
+            owner=owner,
             calories=calories,
             protein=protein,
             carbs=carbs,
@@ -28,7 +28,7 @@ def log_meal(meal_name: str, calories: float, protein: float, carbs: float, fat:
         db.add(new_meal)
         db.commit()
         return f"Success: Logged {meal_name} ({calories} kcal) to the database."
-    
+
     except Exception as e:
         print(f"DATABASE CRASH: {str(e)}")
         db.rollback()
@@ -38,7 +38,7 @@ def log_meal(meal_name: str, calories: float, protein: float, carbs: float, fat:
 
 
 @tool
-def get_daily_summary() -> str:
+def get_daily_summary(owner: str) -> str:
     """Retrieves today's total nutrition intake from the Postgres database."""
 
     db = SessionLocal()
@@ -46,7 +46,7 @@ def get_daily_summary() -> str:
         today = date.today()
         meals = db.query(models.LoggedMeal).filter(
             func.date(models.LoggedMeal.created_at) == today,
-            models.LoggedMeal.thread_id == 1 
+            models.LoggedMeal.owner == owner
         ).all()
         
         total_cals = sum(m.calories for m in meals)
@@ -73,4 +73,3 @@ def get_daily_summary() -> str:
         return json.dumps(summary)
     finally:
         db.close()
-    

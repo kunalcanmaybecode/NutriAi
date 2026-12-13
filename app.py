@@ -1,8 +1,9 @@
 import streamlit as st
 import requests
+import os
 from datetime import datetime
 
-API_URL = "http://127.0.0.1:8000"
+API_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
 
 from tools.memory_tool import DAILY_GOALS
 
@@ -17,9 +18,50 @@ st.set_page_config(
 )
 
 
+def api_request(method, path, **kwargs):
+    return requests.request(
+        method,
+        f"{API_URL}{path}",
+        auth=(st.session_state.username, st.session_state.password),
+        timeout=30,
+        **kwargs,
+    )
+
+
+if "authenticated" not in st.session_state:
+    st.session_state.authenticated = False
+
+if not st.session_state.authenticated:
+    st.title("NutriAI sign in")
+    with st.form("login"):
+        username = st.text_input("Username")
+        password = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Sign in")
+
+    if submitted:
+        try:
+            response = requests.get(
+                f"{API_URL}/stats/",
+                auth=(username, password),
+                timeout=10,
+            )
+            if response.status_code == 200:
+                st.session_state.username = username
+                st.session_state.password = password
+                st.session_state.authenticated = True
+                st.rerun()
+            elif response.status_code == 401:
+                st.error("Incorrect username or password.")
+            else:
+                st.error(f"Sign in failed: {response.status_code} — {response.text}")
+        except requests.RequestException as e:
+            st.error(f"Could not reach the backend: {e}")
+    st.stop()
+
+
 def get_dashboard_data():
     try:
-        response = requests.get(f"{API_URL}/stats/")
+        response = api_request("GET", "/stats/")
         if response.status_code == 200:
             data = response.json()
             return data, data["meal_count"]
@@ -34,6 +76,10 @@ totals, meal_count = get_dashboard_data()
 with st.sidebar:
     st.subheader("NutriAI")
     st.caption("Three specialists, one coach.")
+    if st.button("Sign out", use_container_width=True):
+        for key in ("authenticated", "username", "password", "thread_id", "messages"):
+            st.session_state.pop(key, None)
+        st.rerun()
     st.divider()
 
     st.markdown(
@@ -51,7 +97,7 @@ with st.sidebar:
     st.divider()
     if st.button("🗑️ Reset today's memory", use_container_width=True):
         try:
-            res = requests.delete(f"{API_URL}/meals/today")
+            res = api_request("DELETE", "/meals/today")
             if res.status_code == 200:
                 st.success("Today's meals have been reset.")
                 st.rerun()
@@ -76,7 +122,7 @@ st.divider()
 
 if "thread_id" not in st.session_state:
     try:
-        response = requests.post(f"{API_URL}/threads/", json={"title": "Streamlit Session"})
+        response = api_request("POST", "/threads/", json={"title": "Streamlit Session"})
         if response.status_code == 200:
             st.session_state.thread_id = response.json()["id"]
         else:
@@ -115,7 +161,7 @@ if user_input:
                     "thread_id": st.session_state.thread_id,
                     "message": user_input
                 }
-                res = requests.post(f"{API_URL}/chat/", json=payload)
+                res = api_request("POST", "/chat/", json=payload)
 
                 if res.status_code == 200:
                     ai_response = res.json()["ai_response"]
