@@ -5,7 +5,9 @@ from langchain_groq import ChatGroq
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://postgres:1k2u3n4a5l@localhost:5432/nutri_ai_self")
+DATABASE_URL = os.getenv("DATABASE_URL")
+if not DATABASE_URL:
+    raise ValueError("DATABASE_URL must be set")
 USDA_API_KEY = os.getenv("USDA_API_KEY")
 NUTRIAI_USERNAME = os.getenv("NUTRIAI_USERNAME")
 NUTRIAI_PASSWORD = os.getenv("NUTRIAI_PASSWORD")
